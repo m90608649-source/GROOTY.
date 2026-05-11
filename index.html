@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GROOTY ELITE GAMING</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        :root { --primary: #2c7da0; --bg: #eef5ff; --card: #ffffff; --text: #1a2a3a; --border: #cfe3f0; --footer-bg: #1a2a3a; --footer-text: #cccccc; --footer-heading: #ffffff; }
+        body { background: var(--bg); color: var(--text); transition: all 0.3s ease; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+
+        /* 3D Loading Screen */
+        .loading-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 9999; transition: opacity 0.8s, visibility 0.8s;
+        }
+        .loading-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        .loading-cube {
+            width: 80px; height: 80px;
+            perspective: 200px;
+            animation: rotateCube 2s infinite linear;
+            transform-style: preserve-3d;
+        }
+        .cube-face {
+            position: absolute; width: 80px; height: 80px;
+            background: rgba(44,125,160,0.8); border: 2px solid #fff;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2rem; font-weight: bold; color: white;
+            box-shadow: 0 0 20px rgba(44,125,160,0.5);
+        }
+        .front  { transform: translateZ(40px); background: #2c7da0; }
+        .back   { transform: rotateY(180deg) translateZ(40px); background: #1a5a7a; }
+        .left   { transform: rotateY(-90deg) translateZ(40px); background: #61a5c2; }
+        .right  { transform: rotateY(90deg) translateZ(40px); background: #4a9fff; }
+        .top    { transform: rotateX(90deg) translateZ(40px); background: #2d6a4f; }
+        .bottom { transform: rotateX(-90deg) translateZ(40px); background: #e85d04; }
+        @keyframes rotateCube {
+            0% { transform: rotateX(0deg) rotateY(0deg); }
+            100% { transform: rotateX(360deg) rotateY(360deg); }
+        }
+        .loading-text {
+            margin-top: 30px; font-size: 1.5rem; font-weight: bold; color: white;
+            text-shadow: 0 0 10px rgba(255,255,255,0.5);
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.05); }
+        }
+
+        /* Main App */
+        .main-app { display: block; }
+        .top-bar { background: var(--card); padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--primary); flex-wrap: wrap; gap: 8px; position: sticky; top: 0; z-index: 100; }
+        .top-logo-area { display: flex; align-items: center; gap: 10px; }
+        .top-logo-area img { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; }
+        .header-brand-3d { font-size: 1.3rem; font-weight: 900; color: var(--primary); text-shadow: 1px 1px 0px rgba(0,0,0,0.3); }
+        .badge { padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; display: flex; align-items: center; gap: 5px; color: white; background: #ffa500; }
+        .cart-icon-btn { background: var(--primary); color: white; border: none; font-size: 1.2rem; cursor: pointer; padding: 8px 12px; border-radius: 25px; display: flex; align-items: center; gap: 5px; font-weight: bold; position: relative; }
+        .cart-count { background: #ff4444; color: white; font-size: 0.7rem; padding: 2px 7px; border-radius: 50%; position: absolute; top: -8px; right: -8px; min-width: 20px; text-align: center; }
+
+        .page-nav { display: flex; gap: 8px; }
+        .page-nav-btn { background: transparent; border: 2px solid var(--primary); padding: 6px 15px; border-radius: 20px; font-weight: bold; color: var(--primary); cursor: pointer; font-size: 0.85rem; }
+        .page-nav-btn.active { background: var(--primary); color: white; }
+
+        .content { padding: 15px; max-width: 1300px; margin: 0 auto; min-height: 60vh; }
+        .page { display: none; } .page.active { display: block; }
+        .hero { background: linear-gradient(135deg, #d4eaff, #fff); border-radius: 20px; padding: 25px; text-align: center; margin-bottom: 15px; }
+        .brand-3d-text { font-size: 2.8rem; font-weight: 900; color: var(--primary); text-shadow: 1px 1px 0px #1a5a7a, 2px 2px 0px #1a5a7a, 3px 3px 0px #1a5a7a, 4px 4px 0px #1a5a7a, 5px 5px 10px rgba(0,0,0,0.2), 0 0 20px rgba(44,125,160,0.3); margin: 10px 0 5px; }
+        .hero-subtitle-3d { font-size: 0.9rem; font-weight: 700; letter-spacing: 6px; color: var(--primary); }
+
+        .section-title { font-size: 1.3rem; border-left: 4px solid var(--primary); padding-left: 10px; margin: 15px 0; }
+
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+        .product-card { background: var(--card); border-radius: 15px; border: 1px solid var(--border); overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; }
+        .product-card:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .product-img { height: 130px; background: #f0f7ff; display: flex; align-items: center; justify-content: center; font-size: 3rem; }
+        .product-img img { width: 100%; height: 100%; object-fit: cover; }
+        .product-info { padding: 10px; }
+        .product-info strong { display: block; font-size: 0.9rem; margin-bottom: 4px; }
+        .price { color: var(--primary); font-weight: bold; font-size: 1rem; }
+        .product-badges { font-size: 0.65rem; display: flex; gap: 3px; flex-wrap: wrap; margin: 4px 0; }
+        .product-badges span { background: #eef2f7; padding: 2px 6px; border-radius: 8px; color: var(--text); }
+        .add-cart-btn { background: var(--primary); color: white; border: none; padding: 8px; border-radius: 12px; cursor: pointer; width: 100%; font-size: 0.85rem; font-weight: bold; margin-top: 5px; }
+
+        .games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+        .game-card { background: var(--card); border-radius: 15px; border: 1px solid var(--border); overflow: hidden; }
+        .game-img { height: 130px; background: #f0f7ff; display: flex; align-items: center; justify-content: center; font-size: 3rem; }
+        .game-img img { width: 100%; height: 100%; object-fit: cover; }
+        .game-info { padding: 10px; text-align: center; }
+
+        .systems-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 10px 0; }
+        .system-card { background: var(--card); border-radius: 15px; padding: 15px; text-align: center; border: 2px solid var(--border); cursor: pointer; }
+        .system-card:hover, .system-card.active { border-color: var(--primary); background: #f0f8ff; transform: translateY(-2px); }
+        .system-card img { width: 70px; height: 70px; border-radius: 50%; object-fit: cover; margin: 0 auto 8px; display: block; }
+
+        .booking-form { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+        .booking-form input, .booking-form button { padding: 8px 12px; border-radius: 20px; border: 1px solid var(--border); font-size: 0.9rem; }
+        .booking-form button { background: var(--primary); color: white; border: none; cursor: pointer; }
+
+        .filter-btn, .sort-select { padding: 8px 15px; border-radius: 25px; border: 2px solid var(--primary); font-weight: bold; cursor: pointer; font-size: 0.85rem; background: var(--card); color: var(--text); }
+        .filter-panel { display: none; background: var(--card); border-radius: 20px; padding: 15px; margin: 15px 0; border: 1px solid var(--border); }
+        .filter-panel.show { display: block; }
+        .filter-options button { background: #f0f4f8; border: 1px solid var(--border); padding: 5px 12px; border-radius: 15px; cursor: pointer; font-size: 0.75rem; }
+        .filter-options button.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* Admin */
+        .admin-sidebar { position: fixed; top: 0; right: -450px; width: 100%; max-width: 420px; height: 100%; background: var(--card); z-index: 9999; transition: right 0.3s ease; padding: 15px; overflow-y: auto; box-shadow: -5px 0 20px rgba(0,0,0,0.3); }
+        .admin-sidebar.open { right: 0 !important; }
+        .sidebar-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--primary); padding-bottom: 10px; margin-bottom: 10px; }
+        .close-btn { background: #e07c7c; color: white; border: none; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; }
+        .admin-tabs { display: flex; gap: 4px; margin: 10px 0; flex-wrap: wrap; }
+        .admin-tab { background: #eef2f7; border: none; padding: 6px 9px; border-radius: 15px; cursor: pointer; font-size: 0.7rem; }
+        .admin-tab.active { background: var(--primary); color: white; }
+        .tab-pane { display: none; } .tab-pane.active { display: block; }
+        .save-btn { background: var(--primary); color: white; border: none; padding: 10px; border-radius: 20px; cursor: pointer; width: 100%; margin-top: 8px; }
+        .remove-btn, .edit-btn { padding: 4px 10px; border-radius: 10px; cursor: pointer; font-size: 0.75rem; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 3000; justify-content: center; align-items: center; }
+        .modal.show { display: flex !important; }
+        .modal-box { background: var(--card); padding: 20px; border-radius: 20px; max-width: 380px; width: 90%; max-height: 80vh; overflow-y: auto; }
+
+        .site-footer { background: var(--footer-bg); color: var(--footer-text); padding: 30px 20px 20px; margin-top: 30px; font-size: 0.85rem; }
+        .footer-container { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; }
+        .footer-location { margin-top: 10px; padding: 8px; background: rgba(255,255,255,0.05); border-radius: 8px; text-align: center; }
+        .footer-bottom { text-align: center; margin-top: 20px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 0.75rem; }
+    </style>
+</head>
+<body>
+
+<!-- 3D Loading Screen -->
+<div class="loading-screen" id="loadingScreen">
+    <div class="loading-cube">
+        <div class="cube-face front">🎮</div>
+        <div class="cube-face back">🕹️</div>
+        <div class="cube-face left">🎯</div>
+        <div class="cube-face right">🏆</div>
+        <div class="cube-face top">🔥</div>
+        <div class="cube-face bottom">⚡</div>
+    </div>
+    <div class="loading-text">Loading your game zone...</div>
+</div>
+
+<!-- Main App -->
+<div id="mainApp" class="main-app" style="display:none;">
+    <div class="top-bar">
+        <div class="top-logo-area">
+            <img id="navLogoImg" src="" alt="Logo" style="display:none;" loading="lazy">
+            <strong class="header-brand-3d" id="headerTitle">GROOTY ELITE</strong>
+        </div>
+        <div class="page-nav">
+            <button class="page-nav-btn active" onclick="switchPage('cafe', this)">🎮 Game Cafe</button>
+            <button class="page-nav-btn" onclick="switchPage('products', this)">🛒 Products</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+            <button class="cart-icon-btn" onclick="openCartModal()">🛒 <span id="cartCountDisplay" class="cart-count">0</span></button>
+            <span class="badge" id="userBadge">👤 Guest</span>
+            <button onclick="openAdminPanel()" style="background:none;border:none;font-size:1.8rem;cursor:pointer;color:var(--primary);">⋮</button>
+        </div>
+    </div>
+
+    <div class="content">
+        <div class="page active" id="pageCafe">
+            <div class="hero">
+                <div class="brand-3d-text" id="heroBrand3d">GROOTY ELITE</div>
+                <div class="hero-subtitle-3d" id="heroSubtitle3d">GAMING</div>
+                <p>Select system → Explore games → Book table</p>
+            </div>
+            <div style="background:var(--card);border-radius:15px;padding:15px;text-align:center;margin-bottom:15px;">
+                <h3>About Us</h3><p id="bioText">Welcome to GROOTY ELITE</p>
+            </div>
+            <input id="cafeGameSearch" style="width:100%;max-width:300px;margin:10px auto;display:block;padding:8px;border-radius:20px;border:1px solid var(--border);text-align:center;background:var(--card);color:var(--text);" placeholder="🔍 Search games..." oninput="renderAll()">
+            <div class="systems-grid" id="systemsGrid"></div>
+            <h3 class="section-title">Available Games</h3>
+            <div class="games-grid" id="gamesRow"></div>
+            <div style="background:var(--card);border-radius:15px;padding:15px;text-align:center;margin-top:20px;">
+                <h3>📅 Book a Table</h3>
+                <div class="booking-form">
+                    <input id="bookName" placeholder="Name"><input id="bookPhone" placeholder="Phone">
+                    <input id="bookDate" type="date"><input id="bookTime" type="time"><button onclick="bookTable()">Book</button>
+                </div>
+            </div>
+        </div>
+        <div class="page" id="pageProducts">
+            <div class="hero">
+                <div class="brand-3d-text" id="heroBrand3dProd">GROOTY ELITE</div>
+                <p>Add to Cart → Checkout → WhatsApp</p>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;">
+                <input id="productSearch" style="max-width:250px;padding:8px;border-radius:20px;border:1px solid var(--border);text-align:center;background:var(--card);color:var(--text);" placeholder="🔍 Search..." oninput="renderAll()">
+                <select class="sort-select" id="sortSelect" onchange="renderAll()"><option value="default">Default</option><option value="price-asc">Low→High</option><option value="price-desc">High→Low</option></select>
+                <button class="filter-btn" onclick="document.getElementById('filterPanel').classList.toggle('show')">⚙️ Filters</button>
+            </div>
+            <div class="filter-panel" id="filterPanel">
+                <div class="filter-group"><label>📦 In Stock</label><div class="checkbox-group"><input type="checkbox" id="filterInStock" onchange="renderAll()"> Only in-stock</div></div>
+                <div class="filter-group"><label>🏷️ Condition</label><div class="filter-options" id="conditionFilters"><button class="active" onclick="setFilter('condition','all',this)">All</button><button onclick="setFilter('condition','New',this)">New</button><button onclick="setFilter('condition','Pre-owned',this)">Pre-owned</button></div></div>
+                <div class="filter-group"><label>🖥️ Platform</label><div class="filter-options" id="platformFilters"><button class="active" onclick="setFilter('platform','all',this)">All</button><button onclick="setFilter('platform','PC',this)">PC</button><button onclick="setFilter('platform','PS5',this)">PS5</button><button onclick="setFilter('platform','Xbox',this)">Xbox</button><button onclick="setFilter('platform','Switch',this)">Switch</button></div></div>
+                <button class="save-btn" onclick="renderAll()">Apply Filters</button>
+            </div>
+            <h3 class="section-title">All Products</h3>
+            <div class="products-grid" id="productsRow"></div>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <div class="footer-container">
+            <div class="footer-col"><h4>PLATFORMS</h4><ul><li>PS5</li><li>PS4</li><li>Xbox</li><li>PC</li><li>Switch</li></ul></div>
+            <div class="footer-col"><h4>INFO</h4><ul><li>About</li><li>FAQs</li><li>Privacy</li><li>Terms</li></ul></div>
+            <div class="footer-col"><h4>📞 CONTACT</h4><div id="footerContactDetails"><p>📞 +91 9876543210</p><p>📧 support@grootyelite.com</p></div><div class="social-links" id="footerSocialLinks"><a href="#" id="waLink" target="_blank">💬 WhatsApp</a><a href="#" id="igLink" target="_blank">📸 Instagram</a><a href="#" id="fbLink" target="_blank">👍 Facebook</a><a href="#" id="ytLink" target="_blank">▶️ YouTube</a></div></div>
+            <div class="footer-col"><h4>📍 LOCATION</h4><div class="footer-location" id="footerLocationBlock"><p>📍 Ernakulam, Kerala</p></div></div>
+        </div>
+        <div class="footer-bottom"><p id="footerBill">© 2026 GROOTY ELITE GAMING</p></div>
+    </footer>
+
+    <button class="chat-btn" onclick="toggleChat()" style="position:fixed;bottom:20px;right:20px;background:#25D366;color:white;width:50px;height:50px;border-radius:50%;border:none;font-size:1.5rem;z-index:99;">💬</button>
+    <div class="chat-modal" id="chatModal" style="display:none;position:fixed;bottom:80px;right:20px;width:300px;background:var(--card);border-radius:15px;z-index:100;box-shadow:0 10px 30px rgba(0,0,0,0.2);">
+        <div class="chat-header" style="background:var(--primary);color:white;padding:10px;display:flex;justify-content:space-between;"><span>Support</span><button style="background:none;border:none;color:white;cursor:pointer;" onclick="toggleChat()">✕</button></div>
+        <div class="chat-messages" id="chatMessages" style="height:250px;overflow-y:auto;padding:10px;background:#f9fcff;"></div>
+        <div style="display:flex;padding:8px;"><input id="chatInput" placeholder="Message..." style="flex:1;padding:6px;border-radius:15px;border:1px solid #ddd;background:var(--card);color:var(--text);"><button onclick="sendChat()" style="background:var(--primary);color:white;border:none;padding:6px 12px;border-radius:15px;">Send</button></div>
+    </div>
+
+    <!-- Cart Modal -->
+    <div class="modal" id="cartModal"><div class="modal-box"><h3>🛒 Cart</h3><div id="cartItemsList" style="max-height:300px;overflow-y:auto;"></div><div style="font-weight:bold;" id="cartTotal">Total: ₹0</div><button class="save-btn" style="background:#27ae60;" onclick="checkoutCart()">💳 Checkout</button><button class="save-btn" style="background:#e07c7c;" onclick="clearCart()">🗑️ Clear</button><button onclick="document.getElementById('cartModal').classList.remove('show')">✕ Close</button></div></div>
+
+    <!-- Admin Modals -->
+    <div class="modal" id="adminPassModal"><div class="modal-box"><h3>🔐 Admin</h3><input type="password" id="adminPassInput" placeholder="Password"><button class="save-btn" onclick="verifyAdminPass()">Open</button><button onclick="document.getElementById('adminPassModal').classList.remove('show')">Cancel</button><div class="error-msg" id="adminPassError"></div></div></div>
+    <div class="modal" id="gameEditModal"><div class="modal-box"><h3>✏️ Edit Game</h3><input id="editGameName" placeholder="Game name"><select id="editGameSystem"><option value="">Select system...</option></select><input id="editGameGenre" placeholder="Genre"><input type="file" id="editGameImage" accept="image/*"><button class="save-btn" onclick="saveGameEdit()">💾 Save</button></div></div>
+
+    <!-- Admin Sidebar -->
+    <div class="admin-sidebar" id="adminSidebar">
+        <div class="sidebar-header"><h3>⚙️ Admin</h3><button class="close-btn" onclick="closeAdminPanel()">✕</button></div>
+        <div class="admin-tabs">
+            <button class="admin-tab active" onclick="switchTab('branding',this)">🎨 Brand</button>
+            <button class="admin-tab" onclick="switchTab('theme',this)">🌈 Theme</button>
+            <button class="admin-tab" onclick="switchTab('systems',this)">🎮 Systems</button>
+            <button class="admin-tab" onclick="switchTab('games',this)">🕹️ Games</button>
+            <button class="admin-tab" onclick="switchTab('products',this)">💰 Products</button>
+            <button class="admin-tab" onclick="switchTab('orders',this)">📦 Orders</button>
+            <button class="admin-tab" onclick="switchTab('carts',this)">🛒 Carts</button>
+            <button class="admin-tab" onclick="switchTab('users',this)">👤 Users</button>
+            <button class="admin-tab" onclick="switchTab('chats',this)">💬 Chats</button>
+            <button class="admin-tab" onclick="switchTab('bookings',this)">📅 Bookings</button>
+            <button class="admin-tab" onclick="switchTab('settings',this)">⚙️ Settings</button>
+        </div>
+        <div class="tab-pane active" id="tabBranding">
+            <h4>🖼️ Navbar Logo</h4>
+            <div onclick="document.getElementById('navLogoInput').click()" style="width:70px;height:70px;border-radius:10px;border:2px dashed var(--primary);margin:8px auto;display:flex;align-items:center;justify-content:center;cursor:pointer;"><img id="adminNavLogoPreview" style="width:100%;height:100%;object-fit:cover;display:none;"><span id="navLogoPlaceholder">🖼️</span></div>
+            <input type="file" id="navLogoInput" accept="image/*" style="display:none;" onchange="handleNavLogoUpload(this)">
+            <button class="remove-btn" onclick="removeNavLogo()" style="width:100%;margin-top:5px;">🗑️ Remove Logo</button>
+            <div class="divider"></div>
+            <div class="form-group"><label>Brand Name</label><input id="adminBrandName"></div>
+            <div class="form-group"><label>Subtitle</label><input id="adminSubtitle"></div>
+            <div class="form-group"><label>Tagline</label><input id="adminTagline"></div>
+            <div class="form-group"><label>Bio</label><textarea id="adminBio"></textarea></div>
+            <button class="save-btn" onclick="saveBranding()">💾 Save</button>
+        </div>
+        <div class="tab-pane" id="tabTheme">
+            <h4>Theme</h4>
+            <div class="theme-options">
+                <div class="theme-opt active" onclick="selectTheme('default',this)"><div class="color-dot" style="background:#2c7da0;"></div>Blue</div>
+                <div class="theme-opt" onclick="selectTheme('dark',this)"><div class="color-dot" style="background:#1a1a2e;"></div>Dark</div>
+                <div class="theme-opt" onclick="selectTheme('nature',this)"><div class="color-dot" style="background:#2d6a4f;"></div>Green</div>
+                <div class="theme-opt" onclick="selectTheme('sunset',this)"><div class="color-dot" style="background:#e85d04;"></div>Sunset</div>
+                <div class="theme-opt" onclick="selectTheme('purple',this)"><div class="color-dot" style="background:#7b2ff7;"></div>Purple</div>
+            </div>
+            <button class="save-btn" onclick="saveTheme()">💾 Save</button>
+        </div>
+        <div class="tab-pane" id="tabSystems"><input id="sysName" placeholder="System name"><input type="file" id="sysImage" accept="image/*"><button class="save-btn" onclick="addSystem()">➕ Add</button><div id="systemsList"></div></div>
+        <div class="tab-pane" id="tabGames"><input id="gameName" placeholder="Game name"><select id="gameSystem"><option value="">Select system...</option></select><input id="gameGenre" placeholder="Genre"><input type="file" id="gameImage" accept="image/*"><button class="save-btn" onclick="addGame()">➕ Add</button><div id="gamesList"></div></div>
+        <div class="tab-pane" id="tabProducts"><input id="prodName" placeholder="Product name"><input type="number" id="prodPrice" placeholder="Price (₹)"><select id="prodCategory"><option value="">Platform</option><option>PC</option><option>PS5</option><option>Xbox</option><option>Switch</option></select><select id="prodCondition"><option>New</option><option>Pre-owned</option></select><label><input type="checkbox" id="prodInStock" checked> In Stock</label><input type="file" id="prodImage" accept="image/*"><button class="save-btn" onclick="addProduct()">➕ Add</button><div id="productsList"></div></div>
+        <div class="tab-pane" id="tabOrders"><div id="ordersList"></div><button class="remove-btn" onclick="clearAll('orders')">🗑️ Clear</button></div>
+        <div class="tab-pane" id="tabCarts"><div id="cartsList"></div><button class="remove-btn" onclick="clearAll('carts')">🗑️ Clear</button></div>
+        <div class="tab-pane" id="tabUsers"><div id="usersList"></div><button class="remove-btn" onclick="clearAll('users')">🗑️ Clear</button></div>
+        <div class="tab-pane" id="tabChats"><div id="chatsList"></div><button class="remove-btn" onclick="clearAll('chats')">🗑️ Clear</button></div>
+        <div class="tab-pane" id="tabBookings"><div id="bookingsList"></div><button class="remove-btn" onclick="clearAll('bookings')">🗑️ Clear</button></div>
+        <div class="tab-pane" id="tabSettings">
+            <h4>📍 Contact & Location</h4>
+            <input id="adminLocation" placeholder="Location"><input id="adminPhone" placeholder="Phone"><input id="adminEmail" placeholder="Email">
+            <input id="adminWhatsapp" placeholder="WhatsApp link"><input id="adminInstagram" placeholder="Instagram"><input id="adminFacebook" placeholder="Facebook"><input id="adminYoutube" placeholder="YouTube">
+            <button class="save-btn" onclick="saveLocation()">💾 Save</button>
+            <div class="divider"></div>
+            <h4>🔐 Password</h4>
+            <input type="password" id="currentPass" placeholder="Current"><input type="password" id="newPass" placeholder="New"><input type="password" id="confirmPass" placeholder="Confirm">
+            <button class="save-btn" style="background:#ffa500;" onclick="changePassword()">🔐 Change</button>
+            <div id="passMsg"></div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
+    import { getDatabase, ref, set, get, onValue, push, remove, update } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-database.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyChQ870xiYYR9e_hFcS_DdLEi9XbRMil2M",
+        authDomain: "grooty-elite.firebaseapp.com",
+        databaseURL: "https://grooty-elite-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "grooty-elite",
+        storageBucket: "grooty-elite.firebasestorage.app",
+        messagingSenderId: "476512543545",
+        appId: "1:476512543545:web:4747ee03bd2547de1c6c08"
+    };
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const DEFAULT_PASSWORD = 'admin123';
+
+    // State
+    let currentUser = null, isGuest = true, adminVerified = false;
+    let selectedSystem = 'system1', currentTheme = 'default', cart = [];
+    let filterCondition = 'all', filterPlatform = 'all', editingGameId = null;
+    let systemsData = {}, gamesData = {}, productsData = {};
+
+    // Audio context
+    const audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    function playSound(){ if(audioCtx.state==='suspended')audioCtx.resume(); const o=audioCtx.createOscillator(),g=audioCtx.createGain(); o.connect(g); g.connect(audioCtx.destination); o.type='sine'; o.frequency.setValueAtTime(800,audioCtx.currentTime); g.gain.setValueAtTime(0.3,audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.3); o.start(); o.stop(audioCtx.currentTime+0.3); }
+
+    // Cart functions
+    function loadCart(){ if(!currentUser||isGuest){cart=[];updateCartUI();return;} onValue(ref(db,'carts/'+currentUser.uid),snap=>{cart=snap.exists()?snap.val().items||[]:[];updateCartUI();}); }
+    function saveCart(){ if(!currentUser||isGuest)return; set(ref(db,'carts/'+currentUser.uid),{items:cart,updatedAt:new Date().toISOString()}); }
+    function updateCartUI(){ document.getElementById('cartCountDisplay').textContent=cart.length; }
+    window.addToCart=(p)=>{ if(isGuest){alert('Login required! Cart works in guest mode but won\'t save.'); const ex=cart.find(i=>i.id===p.id); if(ex)ex.qty=(ex.qty||1)+1; else cart.push({...p,qty:1}); updateCartUI(); renderCartModal(); return; } const ex=cart.find(i=>i.id===p.id); if(ex)ex.qty=(ex.qty||1)+1; else cart.push({...p,qty:1}); saveCart();updateCartUI();playSound();alert('✅ Added!'); };
+    window.removeFromCart=(i)=>{cart.splice(i,1);saveCart();updateCartUI();renderCartModal();};
+    window.clearCart=()=>{cart=[];saveCart();updateCartUI();document.getElementById('cartModal').classList.remove('show');};
+    window.openCartModal=()=>{renderCartModal();document.getElementById('cartModal').classList.add('show');};
+    function renderCartModal(){ const t=cart.reduce((s,i)=>s+(i.price||0)*(i.qty||1),0); document.getElementById('cartTotal').textContent='Total: ₹'+t; const l=document.getElementById('cartItemsList'); if(cart.length===0){l.innerHTML='<p>Empty</p>';return;} l.innerHTML=cart.map((i,idx)=>`<div class="cart-item"><div><strong>${i.name}</strong> x${i.qty} - ₹${(i.price||0)*i.qty}</div><button onclick="removeFromCart(${idx})">✕</button></div>`).join(''); }
+    window.checkoutCart=()=>{ if(cart.length===0){alert('Empty!');return;} const t=cart.reduce((s,i)=>s+(i.price||0)*(i.qty||1),0); const items=cart.map(i=>i.name+' x'+i.qty+' - ₹'+(i.price||0)*i.qty).join('\n'); const msg=`Hi! Order:\n${items}\nTotal: ₹${t}\nName: ${currentUser?.name||'Guest'}\nPhone: ${currentUser?.phone||'N/A'}`; window.open('https://wa.me/919876543210?text='+encodeURIComponent(msg),'_blank'); cart=[];saveCart();updateCartUI();document.getElementById('cartModal').classList.remove('show'); };
+
+    // Guest user setup
+    function initGuestUser() {
+        isGuest = true;
+        currentUser = { name: 'Guest', phone: 'N/A', email: '', uid: 'guest_' + Date.now() };
+        document.getElementById('userBadge').innerHTML = '👤 Guest';
+        document.getElementById('mainApp').style.display = 'block';
+        document.getElementById('loadingScreen').classList.add('hidden');
+        loadCart();
+        startDataListeners();
+    }
+
+    // Loading data and then hide loading screen
+    async function loadInitialData() {
+        try {
+            const [branding, contact, theme, navLogo, systems, games, products] = await Promise.all([
+                get(ref(db, 'settings/branding')),
+                get(ref(db, 'settings/contact')),
+                get(ref(db, 'settings/theme')),
+                get(ref(db, 'settings/navLogo')),
+                get(ref(db, 'systems')),
+                get(ref(db, 'cafeGames')),
+                get(ref(db, 'products'))
+            ]);
+            if (branding.exists()) applyB(branding.val());
+            if (contact.exists()) applyL(contact.val());
+            if (theme.exists()) { currentTheme = theme.val(); applyTheme(currentTheme); }
+            if (navLogo.exists()) { document.getElementById('navLogoImg').src = navLogo.val(); document.getElementById('navLogoImg').style.display = 'block'; }
+            systemsData = systems.val() || {};
+            gamesData = games.val() || {};
+            productsData = products.val() || {};
+            // Render initial UI
+            renderSystems();
+            renderGames();
+            renderProducts();
+            // Now show the app
+            initGuestUser();
+        } catch (e) {
+            console.error(e);
+            // Still show app even if fails
+            initGuestUser();
+        }
+    }
+
+    // Start the app
+    loadInitialData();
+
+    // Page switching
+    window.switchPage = (page, el) => {
+        document.querySelectorAll('.page-nav-btn').forEach(b => b.classList.remove('active'));
+        el.classList.add('active');
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        if (page === 'cafe') document.getElementById('pageCafe').classList.add('active');
+        else document.getElementById('pageProducts').classList.add('active');
+        renderAll();
+    };
+
+    // Admin functions
+    window.openAdminPanel = () => {
+        if (adminVerified) document.getElementById('adminSidebar').classList.add('open');
+        else document.getElementById('adminPassModal').classList.add('show');
+    };
+    window.closeAdminPanel = () => { document.getElementById('adminSidebar').classList.remove('open'); adminVerified = false; };
+    window.verifyAdminPass = async () => {
+        const pass = document.getElementById('adminPassInput').value;
+        const snap = await get(ref(db, 'adminSettings/password'));
+        if (pass === (snap.exists() ? snap.val() : DEFAULT_PASSWORD)) {
+            adminVerified = true;
+            document.getElementById('adminPassModal').classList.remove('show');
+            document.getElementById('adminSidebar').classList.add('open');
+            loadAdminFormData();
+        } else document.getElementById('adminPassError').textContent = 'Wrong password!';
+    };
+    window.switchTab = (tn, el) => {
+        document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+        el.classList.add('active');
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        document.getElementById('tab' + tn.charAt(0).toUpperCase() + tn.slice(1)).classList.add('active');
+    };
+
+    // Theme
+    window.selectTheme = (theme, el) => {
+        currentTheme = theme;
+        document.querySelectorAll('.theme-opt').forEach(t => t.classList.remove('active'));
+        el.classList.add('active');
+        applyTheme(theme);
+    };
+    window.saveTheme = async () => { await set(ref(db, 'settings/theme'), currentTheme); alert('Saved!'); };
+    function applyTheme(theme) {
+        document.body.className = '';
+        const m = { dark: 'dark-theme', nature: 'nature-theme', sunset: 'sunset-theme', purple: 'purple-theme' };
+        if (m[theme]) document.body.classList.add(m[theme]);
+    }
+
+    // Navbar logo
+    window.handleNavLogoUpload = (input) => {
+        if (input.files[0]) {
+            const r = new FileReader();
+            r.onload = (e) => {
+                const logo = e.target.result;
+                document.getElementById('navLogoImg').src = logo;
+                document.getElementById('navLogoImg').style.display = 'block';
+                document.getElementById('adminNavLogoPreview').src = logo;
+                document.getElementById('adminNavLogoPreview').style.display = 'block';
+                document.getElementById('navLogoPlaceholder').style.display = 'none';
+                set(ref(db, 'settings/navLogo'), logo);
+            };
+            r.readAsDataURL(input.files[0]);
+        }
+    };
+    window.removeNavLogo = () => {
+        document.getElementById('navLogoImg').style.display = 'none';
+        document.getElementById('adminNavLogoPreview').style.display = 'none';
+        document.getElementById('navLogoPlaceholder').style.display = 'block';
+        set(ref(db, 'settings/navLogo'), null);
+    };
+
+    // Editing game
+    window.editGame = (gid) => {
+        if (!adminVerified) return;
+        editingGameId = gid;
+        get(ref(db, 'cafeGames/' + gid)).then(snap => {
+            if (snap.exists()) {
+                const g = snap.val();
+                document.getElementById('editGameName').value = g.name || '';
+                document.getElementById('editGameGenre').value = g.genre || '';
+                const sel = document.getElementById('editGameSystem');
+                sel.innerHTML = '<option value="">Select...</option>' + Object.entries(systemsData).map(([id, s]) => `<option value="${id}"${id===g.systemId?' selected':''}>${s.name}</option>`).join('');
+                document.getElementById('gameEditModal').classList.add('show');
+            }
+        });
+    };
+    window.saveGameEdit = async () => {
+        if (!editingGameId) return;
+        const n = document.getElementById('editGameName').value.trim(), sid = document.getElementById('editGameSystem').value, gen = document.getElementById('editGameGenre').value.trim();
+        if (!n || !sid) { alert('Required!'); return; }
+        const up = { name: n, systemId: sid, genre: gen };
+        const f = document.getElementById('editGameImage').files[0];
+        if (f) {
+            const r = new FileReader();
+            r.onload = async (e) => { up.imageBase64 = e.target.result; await update(ref(db, 'cafeGames/' + editingGameId), up); alert('✅ Updated!'); document.getElementById('gameEditModal').classList.remove('show'); editingGameId = null; };
+            r.readAsDataURL(f);
+        } else {
+            await update(ref(db, 'cafeGames/' + editingGameId), up);
+            alert('✅ Updated!');
+            document.getElementById('gameEditModal').classList.remove('show');
+            editingGameId = null;
+        }
+    };
+
+    // Save branding
+    window.saveBranding = async () => {
+        const d = {
+            brandName: document.getElementById('adminBrandName').value || 'GROOTY ELITE',
+            subtitle: document.getElementById('adminSubtitle').value || 'GAMING',
+            tagline: document.getElementById('adminTagline').value || 'Your Ultimate Gaming Destination',
+            bio: document.getElementById('adminBio').value || 'Welcome'
+        };
+        await set(ref(db, 'settings/branding'), d);
+        applyB(d);
+        alert('✅ Saved!');
+    };
+    window.saveLocation = async () => {
+        const d = {
+            location: document.getElementById('adminLocation').value,
+            phone: document.getElementById('adminPhone').value,
+            email: document.getElementById('adminEmail').value,
+            whatsapp: document.getElementById('adminWhatsapp').value,
+            instagram: document.getElementById('adminInstagram').value,
+            facebook: document.getElementById('adminFacebook').value,
+            youtube: document.getElementById('adminYoutube').value
+        };
+        await set(ref(db, 'settings/contact'), d);
+        applyL(d);
+        alert('✅ Saved!');
+    };
+    window.changePassword = async () => {
+        const cp = document.getElementById('currentPass').value, np = document.getElementById('newPass').value, con = document.getElementById('confirmPass').value;
+        const s = await get(ref(db, 'adminSettings/password'));
+        if (cp !== (s.exists() ? s.val() : DEFAULT_PASSWORD)) { document.getElementById('passMsg').textContent = 'Wrong password'; return; }
+        if (np.length < 4 || np !== con) { document.getElementById('passMsg').textContent = 'Invalid'; return; }
+        await set(ref(db, 'adminSettings/password'), np);
+        document.getElementById('passMsg').textContent = '✅ Changed!';
+    };
+
+    function applyB(d) {
+        if (d.brandName) {
+            ['heroBrand3d', 'heroBrand3dProd'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = d.brandName; });
+            document.getElementById('headerTitle').textContent = d.brandName;
+            document.title = d.brandName;
+        }
+        if (d.subtitle) document.getElementById('heroSubtitle3d').textContent = d.subtitle;
+        if (d.bio) document.getElementById('bioText').textContent = d.bio;
+    }
+    function applyL(d) {
+        const fc = document.getElementById('footerContactDetails'); if (fc && d.phone && d.email) fc.innerHTML = `<p>📞 ${d.phone}</p><p>📧 ${d.email}</p>`;
+        const fl = document.getElementById('footerLocationBlock'); if (fl && d.location) fl.innerHTML = `<p>📍 ${d.location}</p>`;
+        const wa = document.getElementById('waLink'); if (wa) wa.href = d.whatsapp || '#';
+        const ig = document.getElementById('igLink'); if (ig) ig.href = d.instagram || '#';
+        const fb = document.getElementById('fbLink'); if (fb) fb.href = d.facebook || '#';
+        const yt = document.getElementById('ytLink'); if (yt) yt.href = d.youtube || '#';
+    }
+
+    // Add functions
+    window.addSystem = async () => {
+        const n = document.getElementById('sysName').value.trim();
+        if (!n) return;
+        const f = document.getElementById('sysImage').files[0];
+        if (f) { const r = new FileReader(); r.onload = async (e) => { await push(ref(db, 'systems'), { name: n, imageBase64: e.target.result }); }; r.readAsDataURL(f); }
+        else await push(ref(db, 'systems'), { name: n, imageBase64: null });
+        document.getElementById('sysName').value = ''; alert('✅ Added!');
+    };
+    window.addGame = async () => {
+        const n = document.getElementById('gameName').value.trim(), s = document.getElementById('gameSystem').value;
+        if (!n || !s) return;
+        const gen = document.getElementById('gameGenre')?.value || '';
+        const f = document.getElementById('gameImage').files[0];
+        if (f) { const r = new FileReader(); r.onload = async (e) => { await push(ref(db, 'cafeGames'), { name: n, systemId: s, imageBase64: e.target.result, genre: gen }); }; r.readAsDataURL(f); }
+        else await push(ref(db, 'cafeGames'), { name: n, systemId: s, imageBase64: null, genre: gen });
+        document.getElementById('gameName').value = ''; alert('✅ Added!');
+    };
+    window.addProduct = async () => {
+        const n = document.getElementById('prodName').value.trim(), p = parseInt(document.getElementById('prodPrice').value);
+        if (!n || isNaN(p)) return;
+        const d = { name: n, price: p, platform: document.getElementById('prodCategory')?.value || '', condition: document.getElementById('prodCondition')?.value || 'New', inStock: document.getElementById('prodInStock')?.checked ?? true };
+        const f = document.getElementById('prodImage').files[0];
+        if (f) { const r = new FileReader(); r.onload = async (e) => { d.imageBase64 = e.target.result; await push(ref(db, 'products'), d); }; r.readAsDataURL(f); }
+        else await push(ref(db, 'products'), d);
+        ['prodName', 'prodPrice'].forEach(id => document.getElementById(id).value = ''); alert('✅ Added!');
+    };
+    window.clearAll = (path) => { if (confirm('Clear?')) set(ref(db, path), null); };
+
+    // Chat
+    window.toggleChat = () => {
+        const m = document.getElementById('chatModal');
+        m.style.display = m.style.display === 'block' ? 'none' : 'block';
+    };
+    window.sendChat = () => {
+        const msg = document.getElementById('chatInput').value.trim();
+        if (msg && currentUser) { push(ref(db, 'chats/' + currentUser.uid), { message: msg, sender: 'user', timestamp: new Date().toISOString() }); document.getElementById('chatInput').value = ''; }
+    };
+    window.bookTable = async () => {
+        const n = document.getElementById('bookName').value.trim(), p = document.getElementById('bookPhone').value.trim(), d = document.getElementById('bookDate').value, t = document.getElementById('bookTime').value;
+        if (!n || !p || !d || !t) { alert('Fill all'); return; }
+        await push(ref(db, 'bookings'), { name: n, phone: p, date: d, time: t });
+        alert('✅ Booked!');
+        ['bookName', 'bookPhone', 'bookDate', 'bookTime'].forEach(id => document.getElementById(id).value = '');
+    };
+
+    // Filters
+    window.setFilter = (type, value, el) => {
+        if (type === 'condition') filterCondition = value; else filterPlatform = value;
+        el.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        el.classList.add('active');
+        renderProducts();
+    };
+    window.renderAll = () => { renderSystems(); renderGames(); renderProducts(); };
+
+    // Real-time listeners (after initial load)
+    function startDataListeners() {
+        onValue(ref(db, 'systems'), snap => { systemsData = snap.val() || {}; renderSystems(); renderGames(); });
+        onValue(ref(db, 'cafeGames'), snap => { gamesData = snap.val() || {}; renderGames(); });
+        onValue(ref(db, 'products'), snap => { productsData = snap.val() || {}; renderProducts(); });
+        onValue(ref(db, 'orders'), snap => { const d = snap.val(); const l = document.getElementById('ordersList'); if (l) { l.innerHTML = !d ? '<p>No orders</p>' : ''; if (d) Object.entries(d).forEach(([id, o]) => { l.innerHTML += `<div class="item-row"><span>📦 ${o.customerName} - ${o.productName} ₹${o.price}</span><button class="remove-btn" onclick="del('orders/${id}')">❌</button></div>`; }); } });
+        onValue(ref(db, 'users'), snap => { const d = snap.val(); const l = document.getElementById('usersList'); if (l) { l.innerHTML = !d ? '<p>No users</p>' : ''; if (d) Object.entries(d).forEach(([id, u]) => { l.innerHTML += `<div class="item-row"><span>👤 ${u.name}<br><small>📞${u.phone}</small></span><button class="remove-btn" onclick="del('users/${id}')">❌</button></div>`; }); } });
+        onValue(ref(db, 'carts'), snap => { const d = snap.val(); const l = document.getElementById('cartsList'); if (l) { l.innerHTML = !d ? '<p>No carts</p>' : ''; if (d) Object.entries(d).forEach(([uid, c]) => { l.innerHTML += `<div class="item-row"><span>🛒 ${uid} - ${(c.items||[]).length} items</span><button class="remove-btn" onclick="del('carts/${uid}')">❌</button></div>`; }); } });
+        onValue(ref(db, 'chats'), snap => { const d = snap.val(); const l = document.getElementById('chatsList'); if (l) { l.innerHTML = !d ? '<p>No chats</p>' : ''; if (d) Object.entries(d).forEach(([uid, msgs]) => { l.innerHTML += `<div class="item-row"><strong>${uid}</strong> <input id="reply_${uid}" placeholder="Reply..." style="width:60%;padding:4px;border-radius:8px;border:1px solid #ddd;" value=""><button class="edit-btn" onclick="replyAdmin('${uid}')">📤</button></div>`; }); } });
+        onValue(ref(db, 'bookings'), snap => { const d = snap.val(); const l = document.getElementById('bookingsList'); if (l) { l.innerHTML = !d ? '<p>No bookings</p>' : ''; if (d) Object.entries(d).forEach(([id, b]) => { l.innerHTML += `<div class="item-row"><span>📅 ${b.name} | ${b.date} ${b.time}</span><button class="remove-btn" onclick="del('bookings/${id}')">❌</button></div>`; }); } });
+        if (!isGuest && currentUser) {
+            onValue(ref(db, 'chats/' + currentUser.uid), snap => {
+                const msgs = snap.val(), c = document.getElementById('chatMessages');
+                if (!c) return;
+                const old = c.children.length;
+                c.innerHTML = msgs ? '' : '<div class="chat-message admin">👋 Welcome!</div>';
+                if (msgs) Object.values(msgs).sort((a,b)=> (a.timestamp||'').localeCompare(b.timestamp||'')).forEach(m => { c.innerHTML += `<div class="chat-message ${m.sender}">${m.message}</div>`; });
+                if (c.children.length > old && old > 0) playSound();
+                c.scrollTop = c.scrollHeight;
+            });
+        }
+    }
+
+    function renderSystems() {
+        const grid = document.getElementById('systemsGrid'), list = document.getElementById('systemsList'), sel1 = document.getElementById('gameSystem'), sel2 = document.getElementById('editGameSystem');
+        if (grid) grid.innerHTML = Object.entries(systemsData).map(([id, sys]) => `<div class="system-card ${selectedSystem===id?'active':''}" onclick="window.selSys('${id}')">${sys.imageBase64?`<img src="${sys.imageBase64}" loading="lazy">`:'🎮'}<div>${sys.name}</div></div>`).join('');
+        if (list) list.innerHTML = Object.entries(systemsData).map(([id, sys]) => `<div class="item-row"><span>${sys.imageBase64?`<img src="${sys.imageBase64}" loading="lazy">`:'🎮'} ${sys.name}</span><button class="remove-btn" onclick="window.del('systems/${id}')">❌</button></div>`).join('');
+        const opts = '<option value="">Select...</option>' + Object.entries(systemsData).map(([id, s]) => `<option value="${id}">${s.name}</option>`).join('');
+        if (sel1) sel1.innerHTML = opts;
+        if (sel2 && !editingGameId) sel2.innerHTML = opts;
+    }
+    function renderGames() {
+        const container = document.getElementById('gamesRow'), list = document.getElementById('gamesList');
+        if (container) {
+            let games = Object.entries(gamesData).filter(([id,g]) => g.systemId === selectedSystem);
+            const st = (document.getElementById('cafeGameSearch')?.value || '').toLowerCase();
+            if (st) games = games.filter(([id,g]) => g.name.toLowerCase().includes(st));
+            container.innerHTML = games.length === 0 ? '<div style="text-align:center;padding:20px;">No games</div>' : games.map(([id,game]) => `<div class="game-card"><div class="game-img">${game.imageBase64?`<img src="${game.imageBase64}" loading="lazy">`:'🕹️'}</div><div class="game-info"><strong>${game.name}</strong>${game.genre?`<div>${game.genre}</div>`:''}</div></div>`).join('');
+        }
+        if (list) list.innerHTML = Object.entries(gamesData).map(([id,game]) => `<div class="item-row"><span>${game.imageBase64?`<img src="${game.imageBase64}" loading="lazy">`:'🕹️'} ${game.name} ${game.genre?`(${game.genre})`:''}</span><div><button class="edit-btn" onclick="editGame('${id}')">✏️</button> <button class="remove-btn" onclick="del('cafeGames/${id}')">❌</button></div></div>`).join('');
+    }
+    function renderProducts() {
+        const row = document.getElementById('productsRow'), list = document.getElementById('productsList');
+        if (row) {
+            let prods = Object.entries(productsData).map(([id,v]) => ({id,...v}));
+            const pSearch = (document.getElementById('productSearch')?.value || '').toLowerCase();
+            if (pSearch) prods = prods.filter(p => p.name.toLowerCase().includes(pSearch));
+            if (document.getElementById('filterInStock')?.checked) prods = prods.filter(p => p.inStock !== false);
+            if (filterCondition !== 'all') prods = prods.filter(p => (p.condition || 'New') === filterCondition);
+            if (filterPlatform !== 'all') prods = prods.filter(p => p.platform === filterPlatform);
+            const sv = document.getElementById('sortSelect')?.value;
+            if (sv === 'price-asc') prods.sort((a,b) => (a.price||0)-(b.price||0));
+            else if (sv === 'price-desc') prods.sort((a,b) => (b.price||0)-(a.price||0));
+            row.innerHTML = prods.length === 0 ? '<div style="text-align:center;padding:20px;grid-column:1/-1;">No products</div>' : prods.map(prod => `<div class="product-card"><div class="product-img">${prod.imageBase64?`<img src="${prod.imageBase64}" loading="lazy">`:'💰'}</div><div class="product-info"><strong>${prod.name}</strong><div class="price">₹${prod.price}</div><div class="product-badges">${prod.condition?`<span>${prod.condition}</span>`:''}${prod.platform?`<span>${prod.platform}</span>`:''}${prod.inStock===false?'<span style="background:#ffe0e0;color:red;">Out</span>':''}</div><button class="add-cart-btn" onclick="addToCart({id:'${prod.id}',name:'${prod.name}',price:${prod.price},imageBase64:'${prod.imageBase64||''}'})">➕ Cart</button></div></div>`).join('');
+        }
+        if (list) list.innerHTML = Object.entries(productsData).map(([id,prod]) => `<div class="item-row"><span>${prod.imageBase64?`<img src="${prod.imageBase64}" loading="lazy">`:'💰'} ${prod.name} - ₹${prod.price}</span><button class="remove-btn" onclick="del('products/${id}')">❌</button></div>`).join('');
+    }
+
+    window.selSys = (id) => { selectedSystem = id; renderGames(); };
+    window.del = (path) => { if (confirm('Delete?')) remove(ref(db, path)); };
+    window.replyAdmin = async (uid) => { const inp = document.getElementById('reply_' + uid); const reply = inp.value.trim(); if (reply) { await push(ref(db, 'chats/' + uid), { message: reply, sender: 'admin', timestamp: new Date().toISOString() }); inp.value = ''; alert('✅ Sent!'); } };
+
+    async function loadAdminFormData() {
+        const [bs, cs] = await Promise.all([get(ref(db, 'settings/branding')), get(ref(db, 'settings/contact'))]);
+        if (bs.exists()) { const d = bs.val(); ['adminBrandName', 'adminSubtitle', 'adminTagline', 'adminBio'].forEach((id, i) => { document.getElementById(id).value = [d.brandName, d.subtitle, d.tagline, d.bio][i] || ''; }); }
+        if (cs.exists()) { const d = cs.val(); ['adminLocation', 'adminPhone', 'adminEmail', 'adminWhatsapp', 'adminInstagram', 'adminFacebook', 'adminYoutube'].forEach((id, i) => { document.getElementById(id).value = [d.location, d.phone, d.email, d.whatsapp, d.instagram, d.facebook, d.youtube][i] || ''; }); }
+    }
+</script>
+</body>
+</html>
